@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plivo IVR System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Plivo IVR Demo System</h1>
+            <p class="subtitle">Make an outbound call with multi-level IVR menu</p>
+            
+            <form id="callForm">
+                <div class="form-group">
+                    <label for="phoneNumber">Target Phone Number:</label>
+                    <input 
+                        type="tel" 
+                        id="phoneNumber" 
+                        name="phoneNumber" 
+                        placeholder="e.g., +1234567890" 
+                        required
+                        pattern="[+]?[0-9]{10,15}"
+                    >
+                    <small class="help-text">Enter phone number with country code (e.g., +1234567890)</small>
+                </div>
+                
+                <button type="submit" id="callButton" class="btn-primary">
+                    <span id="buttonText">Make Call</span>
+                    <span id="buttonSpinner" class="spinner" style="display: none;"></span>
+                </button>
+            </form>
+            
+            <div id="statusMessage" class="status-message" style="display: none;"></div>
+            
+            <div class="info-section">
+                <h3>IVR Menu Flow:</h3>
+                <ol>
+                    <li><strong>Level 1:</strong> Language Selection
+                        <ul>
+                            <li>Press 1 for English</li>
+                            <li>Press 2 for Spanish</li>
+                        </ul>
+                    </li>
+                    <li><strong>Level 2:</strong> Action Selection
+                        <ul>
+                            <li>Press 1 to play an audio message</li>
+                            <li>Press 2 to connect to an associate</li>
+                        </ul>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const form = document.getElementById('callForm');
+        const phoneInput = document.getElementById('phoneNumber');
+        const callButton = document.getElementById('callButton');
+        const buttonText = document.getElementById('buttonText');
+        const buttonSpinner = document.getElementById('buttonSpinner');
+        const statusMessage = document.getElementById('statusMessage');
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const phoneNumber = phoneInput.value.trim();
+            
+            if (!phoneNumber) {
+                showStatus('Please enter a phone number', 'error');
+                return;
+            }
+            
+            // Disable form and show loading state
+            callButton.disabled = true;
+            buttonText.textContent = 'Calling...';
+            buttonSpinner.style.display = 'inline-block';
+            statusMessage.style.display = 'none';
+            
+            try {
+                const response = await fetch('/make-call', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ phone_number: phoneNumber })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    showStatus(`Call initiated successfully! Call UUID: ${data.call_uuid}`, 'success');
+                    phoneInput.value = '';
+                } else {
+                    showStatus(`Error: ${data.error || 'Failed to initiate call'}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`Error: ${error.message}`, 'error');
+            } finally {
+                // Re-enable form
+                callButton.disabled = false;
+                buttonText.textContent = 'Make Call';
+                buttonSpinner.style.display = 'none';
+            }
+        });
+        
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message ${type}`;
+            statusMessage.style.display = 'block';
+            
+            // Auto-hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusMessage.style.display = 'none';
+                }, 5000);
+            }
+        }
+    </script>
+</body>
+</html>
+

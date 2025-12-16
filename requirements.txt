@@ -1,0 +1,5 @@
+flask==3.0.0
+plivo==4.59.3
+python-dotenv==1.0.0
+requests==2.31.0
+
